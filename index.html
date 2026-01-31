@@ -1,0 +1,1899 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LANDON CR - Sistema GESTION EDUCATIVA</title>
+
+  <!-- Supabase JS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- XLSX para exportar reportes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif;background:#f0f2f5;color:#222;line-height:1.4}
+    .top-bar{background:#003876;height:8px}
+    .header{background:#fff;padding:15px 30px;box-shadow:0 2px 4px rgba(0,0,0,.06);display:flex;justify-content:space-between;align-items:center}
+    .logo-mep{font-size:18px;font-weight:700;color:#003876;display:flex;gap:12px;align-items:center}
+    .shield{width:44px;height:44px;background:linear-gradient(135deg,#003876,#005eb8);border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+    .login-container{min-height:calc(100vh - 100px);display:flex;justify-content:center;align-items:center;padding:20px;background:linear-gradient(135deg,#e3f2fd,#f5f5f5)}
+    .login-box{background:#fff;border-radius:8px;box-shadow:0 6px 20px rgba(0,56,118,.12);width:100%;max-width:520px;padding:24px}
+    .saber-logo{width:72px;height:72px;background:linear-gradient(135deg,#003876,#005eb8);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;margin:8px auto}
+    h2{color:#003876;margin-bottom:6px}
+    p.lead{color:#666;margin-bottom:18px}
+    .tabs{display:flex;gap:8px;margin-bottom:12px}
+    .tab{flex:1;padding:8px;border-radius:6px;text-align:center;cursor:pointer;border:1px solid #e0e0e0;background:#fafafa}
+    .tab.active{background:#003876;color:#fff;border-color:#003876}
+    form .form-group{margin-bottom:10px}
+    label{display:block;font-weight:600;color:#333;margin-bottom:6px;font-size:14px}
+    input[type="text"],input[type="email"],input[type="password"],input[type="number"],input[type="date"],select,textarea{
+      width:100%;padding:10px 12px;border:1.5px solid #ddd;border-radius:6px;font-size:14px;transition:0.18s;
+    }
+    input:focus,select:focus,textarea:focus{outline:0;border-color:#1976d2;box-shadow:0 0 0 4px rgba(25,118,210,.08)}
+    .btn{background:#003876;color:#fff;padding:10px 16px;border:none;border-radius:6px;cursor:pointer;font-weight:700}
+    .btn.ghost{background:transparent;border:2px solid #003876;color:#003876}
+    .btn-danger{background:#d32f2f}
+    .login-footer{text-align:center;margin-top:10px;color:#666;font-size:13px}
+    .alert{padding:10px 12px;border-radius:6px;margin-bottom:12px;display:none}
+    .alert.show{display:block}
+    .alert.error{background:#ffebee;color:#c62828;border:1px solid #ef9a9a}
+    .alert.success{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7}
+    .main-system{display:none}
+    .navbar{background:#003876;color:#fff}
+    .navbar-content{display:flex;justify-content:space-between;align-items:center;padding:10px 18px}
+    .nav-menu{display:flex;gap:6px;list-style:none}
+    .nav-link{padding:10px 12px;cursor:pointer;border-radius:6px;color:#fff;text-decoration:none}
+    .nav-link[aria-current="true"]{background:rgba(255,255,255,.12);box-shadow:inset 0 -3px 0 #ffd700}
+    .content-area{padding:22px 28px;max-width:1200px;margin:0 auto}
+    .page{display:none}
+    .page.active{display:block}
+    .table-container{background:#fff;border-radius:8px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06);overflow:auto;margin-top:12px}
+    table{width:100%;border-collapse:collapse}
+    thead{background:#f5f5f5}
+    th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eee}
+    .module-card{background:#fff;padding:18px;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.06);cursor:pointer;display:flex;align-items:center;gap:12px}
+    .module-icon{width:54px;height:54px;border-radius:10px;background:linear-gradient(135deg,#003876,#005eb8);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px}
+    .footer{background:#003876;color:#fff;padding:16px;text-align:center;margin-top:26px;border-radius:0}
+    .attendance-status{display:inline-block;padding:4px 8px;border-radius:12px;font-size:12px;font-weight:700}
+    .status-presente{background:#c8e6c9;color:#2e7d32}
+    .status-ausente{background:#ffcdd2;color:#c62828}
+    .status-tardanza{background:#fff9c4;color:#f57f17}
+    .status-justificado{background:#bbdefb;color:#1565c0}
+    @media (max-width:768px){.navbar-content{flex-direction:column;gap:8px}.content-area{padding:14px}}
+  </style>
+</head>
+<body>
+  <div class="top-bar"></div>
+
+  <header class="header">
+    <div class="logo-mep">
+      <div class="shield">🇨🇷</div>
+      <div>
+        <div style="font-size:16px">CESPEDES</div>
+        <div style="color:#003876;font-weight:600;font-size:13px">República de Costa Rica</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <main id="loginScreen" class="login-container">
+    <section class="login-box">
+      <div class="saber-logo">S</div>
+      <h2>Sistema LCR</h2>
+      <p class="lead">Sistema de Administración Básica de la Educación y sus Recursos</p>
+
+      <div id="loginAlert" class="alert error"></div>
+
+      <div class="tabs">
+        <div id="tabSignIn" class="tab active">Iniciar sesión</div>
+        <div id="tabSignUp" class="tab">Crear cuenta</div>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="formSignIn">
+        <div class="form-group">
+          <label for="loginEmail">Correo</label>
+          <input type="email" id="loginEmail" placeholder="tu@correo.com" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Contraseña</label>
+          <input type="password" id="loginPassword" placeholder="Contraseña" required>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="submit" class="btn">Iniciar sesión</button>
+          <button type="button" class="btn ghost" id="forgotPwd">¿Olvidó su contraseña?</button>
+        </div>
+      </form>
+
+      <!-- SIGN UP FORM -->
+      <form id="formSignUp" style="display:none">
+        <div class="form-group">
+          <label for="signupName">Nombre completo</label>
+          <input type="text" id="signupName" placeholder="Nombre" required>
+        </div>
+        <div class="form-group">
+          <label for="signupEmail">Correo</label>
+          <input type="email" id="signupEmail" placeholder="tu@correo.com" required>
+        </div>
+        <div class="form-group">
+          <label for="signupPassword">Contraseña</label>
+          <input type="password" id="signupPassword" placeholder="Contraseña (min 6 caracteres)" required>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="submit" class="btn">Crear cuenta</button>
+          <button type="button" class="btn ghost" id="cancelSignup">Cancelar</button>
+        </div>
+      </form>
+
+      <div class="login-footer" style="margin-top:12px;color:#999;font-size:13px">
+        <div>Al crear una cuenta tus datos se guardarán de forma privada.</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SISTEMA -->
+  <div id="mainSystem" class="main-system">
+    <nav class="navbar">
+      <div class="navbar-content">
+        <div style="display:flex;align-items:center;gap:18px">
+          <div style="font-weight:800;color:#fff">LANDON CR</div>
+          <ul class="nav-menu" id="navMenu">
+            <li><button class="nav-link" data-page="dashboard">📊 Inicio</button></li>
+            <li><button class="nav-link" data-page="estudiantes">👨‍🎓 Estudiantes</button></li>
+            <li><button class="nav-link" data-page="materias">📚 Materias</button></li>
+            <li><button class="nav-link" data-page="asistencias">✅ Asistencias</button></li>
+            <li><button class="nav-link" data-page="calificaciones">📝 Calificaciones</button></li>
+            <li><button class="nav-link" data-page="reportes">📋 Reportes</button></li>
+          </ul>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px;color:#fff">
+            <div id="userAvatar" style="width:36px;height:36px;border-radius:50%;background:#fff;color:#003876;display:flex;align-items:center;justify-content:center">A</div>
+            <div id="userName" style="font-weight:700">Usuario</div>
+          </div>
+          <button class="btn ghost" id="logoutBtn">Cerrar Sesión</button>
+        </div>
+      </div>
+    </nav>
+
+    <section class="content-area">
+      <!-- DASHBOARD -->
+      <article id="dashboard" class="page active">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <h1 style="color:#003876">Panel de Control - Sistema LCR</h1>
+            <p style="color:#666">Año Educativo <span id="anioActual"></span> - Sistema GESTION LCR</p>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:18px">
+          <div class="module-card">
+            <div class="module-icon">👨‍🎓</div>
+            <div>
+              <div style="font-weight:700;color:#003876">Total Estudiantes</div>
+              <div style="font-size:20px" id="totalEstudiantes">0</div>
+            </div>
+          </div>
+          <div class="module-card">
+            <div class="module-icon">📚</div>
+            <div>
+              <div style="font-weight:700;color:#003876">Materias Activas</div>
+              <div style="font-size:20px" id="totalMaterias">0</div>
+            </div>
+          </div>
+          <div class="module-card">
+            <div class="module-icon">✅</div>
+            <div>
+              <div style="font-weight:700;color:#003876">Asistencias</div>
+              <div style="font-size:20px" id="totalAsistencias">0</div>
+            </div>
+          </div>
+          <div class="module-card">
+            <div class="module-icon">📊</div>
+            <div>
+              <div style="font-weight:700;color:#003876">Calificaciones</div>
+              <div style="font-size:20px" id="totalCalificaciones">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="table-container">
+            <h3 style="color:#003876">Últimos Estudiantes</h3>
+            <table><thead><tr><th>Cédula</th><th>Nombre</th><th>Grado</th><th>Sección</th></tr></thead><tbody id="previewEstudiantes"></tbody></table>
+          </div>
+          <div class="table-container">
+            <h3 style="color:#003876">Materias</h3>
+            <table><thead><tr><th>Materia</th><th>Nivel</th><th>Rubrica</th></tr></thead><tbody id="previewMaterias"></tbody></table>
+          </div>
+        </div>
+      </article>
+
+      <!-- ESTUDIANTES -->
+      <article id="estudiantes" class="page">
+        <h1 style="color:#003876">Gestión de Estudiantes</h1>
+        
+        <div class="table-container" style="margin-top:18px">
+          <h3 style="color:#003876">Registrar Nuevo Estudiante</h3>
+          <div id="successEstudiante" class="alert success"></div>
+          <form id="formEstudiante">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div class="form-group">
+                <label for="estudianteCedula">Cédula *</label>
+                <input type="text" id="estudianteCedula" placeholder="1-2345-6789" required>
+              </div>
+              <div class="form-group">
+                <label for="estudianteNombre">Nombre *</label>
+                <input type="text" id="estudianteNombre" required>
+              </div>
+              <div class="form-group">
+                <label for="estudianteApellido1">Primer Apellido *</label>
+                <input type="text" id="estudianteApellido1" required>
+              </div>
+              <div class="form-group">
+                <label for="estudianteApellido2">Segundo Apellido</label>
+                <input type="text" id="estudianteApellido2">
+              </div>
+              <div class="form-group">
+                <label for="estudianteGrado">Grado *</label>
+                <select id="estudianteGrado" required>
+                  <option value="">Seleccione...</option>
+                  <option value="1">Primer Grado</option>
+                  <option value="2">Segundo Grado</option>
+                  <option value="3">Tercer Grado</option>
+                  <option value="4">Cuarto Grado</option>
+                  <option value="5">Quinto Grado</option>
+                  <option value="6">Sexto Grado</option>
+                  <option value="7">Sétimo Año</option>
+                  <option value="8">Octavo Año</option>
+                  <option value="9">Noveno Año</option>
+                  <option value="10">Décimo Año</option>
+                  <option value="11">Undécimo Año</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="estudianteSeccion">Sección *</label>
+                <input type="text" id="estudianteSeccion" placeholder="Ej: A, B, C" required>
+              </div>
+              <div class="form-group">
+                <label for="estudianteGenero">Género</label>
+                <select id="estudianteGenero">
+                  <option value="">Seleccione...</option>
+                  <option value="Masculino">Masculino</option>
+                  <option value="Femenino">Femenino</option>
+                  <option value="Otro">Otro</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button type="submit" class="btn">💾 Guardar Estudiante</button>
+              <button type="button" class="btn ghost" id="limpiarEst">🔄 Limpiar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-container">
+          <h3 style="color:#003876">Lista de Estudiantes</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Cédula</th>
+                <th>Nombre Completo</th>
+                <th>Grado</th>
+                <th>Sección</th>
+                <th>Género</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaEstudiantes"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- MATERIAS -->
+      <article id="materias" class="page">
+        <h1 style="color:#003876">Gestión de Materias</h1>
+        
+        <div class="table-container" style="margin-top:18px">
+          <h3 style="color:#003876">Registrar Nueva Materia</h3>
+          <div id="successMateria" class="alert success"></div>
+          <form id="formMateria">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div class="form-group">
+                <label for="materiaNombre">Nombre de la Materia *</label>
+                <input type="text" id="materiaNombre" placeholder="Ej: Matemáticas" required>
+              </div>
+              <div class="form-group">
+                <label for="materiaNivel">Nivel *</label>
+                <select id="materiaNivel" required>
+                  <option value="">Seleccione...</option>
+                  <option value="Primaria">Primaria</option>
+                  <option value="Secundaria">Secundaria</option>
+                </select>
+              </div>
+            </div>
+
+            <h4 style="color:#003876;margin-top:18px">Configuración de Rúbrica</h4>
+            <div style="background:#f5f5f5;padding:12px;border-radius:6px;margin-bottom:12px">
+              <button type="button" class="btn ghost" id="aplicarMEP">📋 Aplicar Rúbrica MEP Estándar</button>
+              <small style="display:block;margin-top:6px;color:#666">TC: 40%, TE: 20%, Pruebas: 35%, Concepto: 5%</small>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+              <div class="form-group">
+                <label for="porcentajeTC">Trabajo Cotidiano (%) *</label>
+                <input type="number" id="porcentajeTC" min="0" max="100" value="40" required>
+                <small id="displayTC" style="color:#1976d2;font-weight:700">40%</small>
+              </div>
+              <div class="form-group">
+                <label for="porcentajeTE">Trabajo Extraclase (%) *</label>
+                <input type="number" id="porcentajeTE" min="0" max="100" value="20" required>
+                <small id="displayTE" style="color:#1976d2;font-weight:700">20%</small>
+              </div>
+              <div class="form-group">
+                <label for="porcentajeP">Pruebas (%) *</label>
+                <input type="number" id="porcentajeP" min="0" max="100" value="35" required>
+                <small id="displayP" style="color:#1976d2;font-weight:700">35%</small>
+              </div>
+              <div class="form-group">
+                <label for="porcentajeC">Concepto (%) *</label>
+                <input type="number" id="porcentajeC" min="0" max="100" value="5" required>
+                <small id="displayC" style="color:#1976d2;font-weight:700">5%</small>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="porcentajeAsistencia">Asistencia (% del TC) *</label>
+              <input type="number" id="porcentajeAsistencia" min="0" max="100" value="30" required>
+              <small id="displayAsistencia" style="color:#1976d2;font-weight:700">30% del TC</small>
+            </div>
+
+            <div style="background:#e3f2fd;padding:12px;border-radius:6px;margin-top:12px">
+              <strong>Total Porcentajes: <span id="totalPorcentaje" style="font-size:20px">100</span>%</strong>
+              <small style="display:block;margin-top:4px;color:#666">Debe sumar exactamente 100%</small>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button type="submit" class="btn">💾 Guardar Materia</button>
+              <button type="button" class="btn ghost" id="limpiarMat">🔄 Limpiar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-container">
+          <h3 style="color:#003876">Lista de Materias</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Materia</th>
+                <th>Nivel</th>
+                <th>TC %</th>
+                <th>Asist %</th>
+                <th>TE %</th>
+                <th>P %</th>
+                <th>C %</th>
+                <th>Total</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaMaterias"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- ASISTENCIAS -->
+      <article id="asistencias" class="page">
+        <h1 style="color:#003876">Registro de Asistencias</h1>
+        
+        <div class="table-container" style="margin-top:18px">
+          <h3 style="color:#003876">Registrar Asistencia</h3>
+          <div id="successAsistencia" class="alert success"></div>
+          <form id="formAsistencia">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div class="form-group">
+                <label for="asistenciaFecha">Fecha *</label>
+                <input type="date" id="asistenciaFecha" required>
+              </div>
+              <div class="form-group">
+                <label for="asistenciaMateria">Materia *</label>
+                <select id="asistenciaMateria" required>
+                  <option value="">Seleccione...</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="asistenciaEstudiante">Estudiante *</label>
+                <select id="asistenciaEstudiante" required>
+                  <option value="">Seleccione...</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="asistenciaEstado">Estado *</label>
+                <select id="asistenciaEstado" required>
+                  <option value="">Seleccione...</option>
+                  <option value="Presente">✅ Presente</option>
+                  <option value="Ausente">❌ Ausente</option>
+                  <option value="Tardanza">⏰ Tardanza</option>
+                  <option value="Justificado">📝 Justificado</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="asistenciaObservaciones">Observaciones</label>
+              <textarea id="asistenciaObservaciones" rows="2" placeholder="Notas adicionales..."></textarea>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button type="submit" class="btn">💾 Registrar Asistencia</button>
+              <button type="button" class="btn ghost" id="limpiarAsis">🔄 Limpiar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-container">
+          <h3 style="color:#003876">Historial de Asistencias</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Estudiante</th>
+                <th>Materia</th>
+                <th>Estado</th>
+                <th>Observaciones</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaAsistencias"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- CALIFICACIONES -->
+      <article id="calificaciones" class="page">
+        <h1 style="color:#003876">Registro de Calificaciones</h1>
+        
+        <div class="table-container" style="margin-top:18px">
+          <h3 style="color:#003876">Registrar Calificación</h3>
+          <div id="successCalificacion" class="alert success"></div>
+          <form id="formCalificacion">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+              <div class="form-group">
+                <label for="calificacionMateria">Materia *</label>
+                <select id="calificacionMateria" required>
+                  <option value="">Seleccione...</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="calificacionEstudiante">Estudiante *</label>
+                <select id="calificacionEstudiante" required>
+                  <option value="">Seleccione...</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="calificacionPeriodo">Período *</label>
+                <select id="calificacionPeriodo" required>
+                  <option value="">Seleccione...</option>
+                  <option value="I">I Período</option>
+                  <option value="II">II Período</option>
+                  <option value="III">III Período</option>
+                  <option value="IV">IV Período</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="tipoInstitucion">Tipo de Institución</label>
+              <select id="tipoInstitucion">
+                <option value="colegio">Colegio (Aprobación: 65)</option>
+                <option value="escuela">Escuela (Aprobación: 70)</option>
+              </select>
+            </div>
+
+            <div id="rubricaDisplay" style="display:none;margin-top:18px">
+              <h4 style="color:#003876">Ingresar Notas</h4>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+                <div class="form-group">
+                  <label for="notaTC">Trabajo Cotidiano</label>
+                  <input type="number" id="notaTC" min="0" max="100" step="0.1">
+                </div>
+                <div class="form-group">
+                  <label for="notaTE">Trabajo Extraclase</label>
+                  <input type="number" id="notaTE" min="0" max="100" step="0.1">
+                </div>
+                <div class="form-group">
+                  <label for="notaP">Pruebas</label>
+                  <input type="number" id="notaP" min="0" max="100" step="0.1">
+                </div>
+                <div class="form-group">
+                  <label for="notaC">Concepto</label>
+                  <input type="number" id="notaC" min="0" max="100" step="0.1">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="notaAsistencia">Asistencia (Calculada)</label>
+                <input type="number" id="notaAsistencia" readonly style="background:#f5f5f5">
+                <small id="statsAsistencia" style="color:#666"></small>
+              </div>
+
+              <div style="background:#e3f2fd;padding:16px;border-radius:6px;margin-top:12px">
+                <strong style="font-size:18px">Nota Final: <span id="notaFinalCalculada" style="font-size:24px;color:#2e7d32">0.0</span></strong>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:12px">
+              <label for="calificacionObservaciones">Observaciones</label>
+              <textarea id="calificacionObservaciones" rows="2" placeholder="Comentarios adicionales..."></textarea>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button type="submit" class="btn">💾 Guardar Calificación</button>
+              <button type="button" class="btn ghost" id="limpiarCal">🔄 Limpiar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-container">
+          <h3 style="color:#003876">Registro de Calificaciones</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Estudiante</th>
+                <th>Materia</th>
+                <th>Período</th>
+                <th>TC</th>
+                <th>Asist</th>
+                <th>TE</th>
+                <th>P</th>
+                <th>C</th>
+                <th>Final</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaCalificaciones"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- REPORTES -->
+      <article id="reportes" class="page">
+        <h1 style="color:#003876">Reportes y Exportaciones</h1>
+        
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:18px">
+          <div class="table-container">
+            <h3 style="color:#003876">📊 Reportes por Período</h3>
+            <p style="color:#666;margin-bottom:12px">Exportar calificaciones de un período específico</p>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button class="btn" data-export-periodo="I">📥 Exportar I Período</button>
+              <button class="btn" data-export-periodo="II">📥 Exportar II Período</button>
+              <button class="btn" data-export-periodo="III">📥 Exportar III Período</button>
+              <button class="btn" data-export-periodo="IV">📥 Exportar IV Período</button>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <h3 style="color:#003876">📋 Reportes Completos</h3>
+            <p style="color:#666;margin-bottom:12px">Exportar todos los datos del sistema</p>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button class="btn" id="exportAll">📥 Exportar Todas las Calificaciones</button>
+              <button class="btn" id="exportAsist">📥 Exportar Asistencias</button>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <h3 style="color:#003876">📈 Estadísticas</h3>
+            <div style="padding:12px 0">
+              <div style="margin-bottom:8px">
+                <strong>Total Estudiantes:</strong> <span id="statsEstudiantes">0</span>
+              </div>
+              <div style="margin-bottom:8px">
+                <strong>Total Materias:</strong> <span id="statsMaterias">0</span>
+              </div>
+              <div style="margin-bottom:8px">
+                <strong>Total Asistencias:</strong> <span id="statsAsistencias">0</span>
+              </div>
+              <div>
+                <strong>Total Calificaciones:</strong> <span id="statsCalificaciones">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <div>© <span id="anioFooter"></span> SISTEMA GESTION EDUCATIVA — Sistema LCR</div>
+    </footer>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const SUPABASE_URL = 'https://qjemymnuukrrdqqsjpsm.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqZW15bW51dWtycmRxcXNqcHNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk4ODgyMzUsImV4cCI6MjA4NTQ2NDIzNX0.g_DfXYlPfgIRdATolNfz_ijp5t-AzrQf7aq-pEvIiTA';
+
+    let supabase = null;
+    
+    function initSupabase() {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        console.log('✅ Supabase inicializado correctamente');
+        return true;
+      }
+      console.warn('⚠️ Supabase no detectado');
+      return false;
+    }
+
+    const $ = id => document.getElementById(id);
+    const nowYear = new Date().getFullYear();
+
+    function createCellText(text) { 
+      const td = document.createElement('td'); 
+      td.textContent = String(text ?? ''); 
+      return td; 
+    }
+    
+    function saveLocal(key, value) { 
+      localStorage.setItem(key, JSON.stringify(value)); 
+    }
+    
+    function loadLocal(key) { 
+      try { 
+        return JSON.parse(localStorage.getItem(key) || '[]'); 
+      } catch { 
+        return []; 
+      } 
+    }
+
+    const KEYS = {
+      estudiantes: 'saber_estudiantes_v2',
+      materias: 'saber_materias_v2',
+      asistencias: 'saber_asistencias_v2',
+      calificaciones: 'saber_calificaciones_v2',
+      user: 'saber_current_user_v2'
+    };
+
+    let estudiantes = loadLocal(KEYS.estudiantes);
+    let materias = loadLocal(KEYS.materias);
+    let asistencias = loadLocal(KEYS.asistencias);
+    let calificaciones = loadLocal(KEYS.calificaciones);
+    let currentUser = JSON.parse(localStorage.getItem(KEYS.user) || 'null');
+
+    const pages = Array.from(document.querySelectorAll('.page'));
+    const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+
+    function generarId() { 
+      return Date.now().toString(36) + Math.random().toString(36).slice(2,6); 
+    }
+
+    async function signUp(email, password, name) {
+      if (!supabase) return { error: { message: 'Supabase no inicializado' } };
+      try {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: name
+            }
+          }
+        });
+        return { data, error };
+      } catch (err) {
+        console.error('Error en signUp:', err);
+        return { error: err };
+      }
+    }
+
+    async function signIn(email, password) {
+      if (!supabase) return { error: { message: 'Supabase no inicializado' } };
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        return { data, error };
+      } catch (err) {
+        console.error('Error en signIn:', err);
+        return { error: err };
+      }
+    }
+
+    async function signOut() {
+      if (!supabase) {
+        localStorage.removeItem(KEYS.user);
+        currentUser = null;
+        location.reload();
+        return;
+      }
+      try {
+        await supabase.auth.signOut();
+        localStorage.removeItem(KEYS.user);
+        currentUser = null;
+        location.reload();
+      } catch (err) {
+        console.error('Error en signOut:', err);
+        localStorage.removeItem(KEYS.user);
+        currentUser = null;
+        location.reload();
+      }
+    }
+
+    function setupAuthListener() {
+      if (!supabase) return;
+      
+      supabase.auth.onAuthStateChange(async (event, session) => {
+        console.log('Auth state changed:', event, session ? 'session exists' : 'no session');
+        
+        if (session?.user) {
+          currentUser = { 
+            id: session.user.id, 
+            email: session.user.email, 
+            name: session.user.user_metadata?.full_name || '' 
+          };
+          localStorage.setItem(KEYS.user, JSON.stringify(currentUser));
+          showSystem();
+          await sbFetchAll();
+          renderAll();
+        } else {
+          currentUser = null;
+          localStorage.removeItem(KEYS.user);
+          showLogin();
+        }
+      });
+    }
+
+    async function sbFetchAll() {
+      if (!supabase || !currentUser) return false;
+      const uid = currentUser.id;
+      try {
+        console.log('🔄 Sincronizando datos desde Supabase...');
+        
+        const [estRes, matRes, asiRes, calRes] = await Promise.all([
+          supabase.from('estudiantes').select('*').eq('user_id', uid),
+          supabase.from('materias').select('*').eq('user_id', uid),
+          supabase.from('asistencias').select('*').eq('user_id', uid),
+          supabase.from('calificaciones').select('*').eq('user_id', uid)
+        ]);
+        
+        if (estRes.error) console.warn('⚠️ Error fetching estudiantes:', estRes.error.message);
+        if (matRes.error) console.warn('⚠️ Error fetching materias:', matRes.error.message);
+        if (asiRes.error) console.warn('⚠️ Error fetching asistencias:', asiRes.error.message);
+        if (calRes.error) console.warn('⚠️ Error fetching calificaciones:', calRes.error.message);
+
+        // Solo actualizar si obtuvimos datos sin error
+        if (!estRes.error && estRes.data) {
+          estudiantes = estRes.data;
+          saveLocal(KEYS.estudiantes, estudiantes);
+        }
+        
+        if (!matRes.error && matRes.data) {
+          materias = matRes.data.map(m => {
+            try {
+              if (m.rubrica && typeof m.rubrica === 'string') {
+                m.rubrica = JSON.parse(m.rubrica);
+              }
+            } catch(e) {
+              console.error('Error parsing rubrica:', e);
+            }
+            return m;
+          });
+          saveLocal(KEYS.materias, materias);
+        }
+        
+        if (!asiRes.error && asiRes.data) {
+          asistencias = asiRes.data;
+          saveLocal(KEYS.asistencias, asistencias);
+        }
+        
+        if (!calRes.error && calRes.data) {
+          calificaciones = calRes.data;
+          saveLocal(KEYS.calificaciones, calificaciones);
+        }
+        
+        console.log('✅ Datos sincronizados desde Supabase');
+        return true;
+      } catch (err) {
+        console.warn('⚠️ Error al sincronizar con Supabase:', err.message);
+        console.log('📦 Usando datos locales almacenados');
+        // Cargar datos locales si falla la sincronización
+        estudiantes = loadLocal(KEYS.estudiantes);
+        materias = loadLocal(KEYS.materias);
+        asistencias = loadLocal(KEYS.asistencias);
+        calificaciones = loadLocal(KEYS.calificaciones);
+        return false;
+      }
+    }
+
+    async function sbUpsert(table, payload, onConflict='id', retries = 2) {
+      if (!supabase || !currentUser) {
+        console.log('⚠️ Guardando solo localmente (sin supabase o sin usuario)');
+        return { error: null };
+      }
+      const items = Array.isArray(payload) ? payload : [payload];
+      items.forEach(it => { if (!it.user_id) it.user_id = currentUser.id; });
+      
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 segundos timeout
+          
+          const { data, error } = await supabase
+            .from(table)
+            .upsert(items, { onConflict });
+          
+          clearTimeout(timeoutId);
+          
+          if (error) {
+            console.error(`Error en sbUpsert (${table}):`, error);
+            if (attempt < retries) {
+              console.log(`Reintentando... (${attempt + 1}/${retries})`);
+              await new Promise(resolve => setTimeout(resolve, 1000));
+              continue;
+            }
+            return { data, error };
+          }
+          
+          console.log(`✅ Datos guardados en Supabase (${table})`);
+          return { data, error };
+        } catch (err) {
+          console.error(`sbUpsert error (intento ${attempt + 1}):`, err);
+          if (attempt < retries) {
+            console.log(`Reintentando después de error... (${attempt + 1}/${retries})`);
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            continue;
+          }
+          // Si todos los reintentos fallan, devolver éxito silenciosamente
+          // ya que los datos están guardados localmente
+          console.log('⚠️ No se pudo sincronizar con Supabase, datos guardados localmente');
+          return { data: null, error: null };
+        }
+      }
+      return { error: null };
+    }
+
+    async function sbDelete(table, keyName, value) {
+      if (!supabase || !currentUser) return { error: 'no-auth' };
+      try {
+        const { data, error } = await supabase.from(table).delete().match({ [keyName]: value, user_id: currentUser.id });
+        if (error) console.error(`Error en sbDelete (${table}):`, error);
+        return { data, error };
+      } catch (err) {
+        console.error('sbDelete error', err);
+        return { error: err };
+      }
+    }
+
+    function sanitizeName(s) { 
+      return String(s || '').trim().replace(/\s+/g, ' '); 
+    }
+    
+    const cedulaPattern = /^\d{1,2}-\d{3,4}-\d{4}$/;
+
+    function showLoginAlert(msg, type='error') {
+      const el = $('loginAlert');
+      if (!el) { alert(msg); return; }
+      el.textContent = msg;
+      el.className = 'alert ' + (type === 'success' ? 'success show' : 'error show');
+      setTimeout(()=> el.classList.remove('show'), 3500);
+    }
+
+    function showSuccess(id, msg) {
+      const el = $(id);
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 3500);
+    }
+
+    function showLogin() { 
+      $('loginScreen').style.display='flex'; 
+      $('mainSystem').style.display='none'; 
+    }
+    
+    function showSystem() { 
+      $('loginScreen').style.display='none'; 
+      $('mainSystem').style.display='block'; 
+      if (currentUser) { 
+        $('userName').textContent = currentUser.name || currentUser.email || 'Usuario'; 
+        const initial = (currentUser.name && currentUser.name.charAt(0).toUpperCase()) || 
+                       (currentUser.email && currentUser.email.charAt(0).toUpperCase()) || 'U';
+        $('userAvatar').textContent = initial; 
+      } 
+    }
+
+    function setupAuthForms() {
+      const tabSignIn = $('tabSignIn');
+      const tabSignUp = $('tabSignUp');
+      const formSignIn = $('formSignIn');
+      const formSignUp = $('formSignUp');
+      const cancelSignup = $('cancelSignup');
+      const forgotPwd = $('forgotPwd');
+
+      function setActiveTab(signInActive) {
+        if (signInActive) {
+          tabSignIn.classList.add('active'); 
+          tabSignUp.classList.remove('active');
+          formSignIn.style.display = ''; 
+          formSignUp.style.display = 'none';
+        } else {
+          tabSignUp.classList.add('active'); 
+          tabSignIn.classList.remove('active');
+          formSignIn.style.display = 'none'; 
+          formSignUp.style.display = '';
+        }
+      }
+
+      tabSignIn.addEventListener('click', ()=> setActiveTab(true));
+      tabSignUp.addEventListener('click', ()=> setActiveTab(false));
+      cancelSignup?.addEventListener('click', (e)=> { e.preventDefault(); setActiveTab(true); });
+
+      formSignUp.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const name = $('signupName').value.trim();
+        const email = $('signupEmail').value.trim();
+        const password = $('signupPassword').value;
+        
+        if (!email || password.length < 6) { 
+          showLoginAlert('Ingrese correo y contraseña mínimo 6 caracteres'); 
+          return; 
+        }
+        
+        if (!supabase) { 
+          showLoginAlert('Supabase no disponible'); 
+          return; 
+        }
+        
+        showLoginAlert('Creando cuenta...', 'success');
+        const { data, error } = await signUp(email, password, name);
+        
+        if (error) { 
+          showLoginAlert('Error: ' + (error.message || JSON.stringify(error))); 
+          console.error(error); 
+          return; 
+        }
+        
+        showLoginAlert('Cuenta creada exitosamente. Puedes iniciar sesión.', 'success');
+        setActiveTab(true);
+      });
+
+      formSignIn.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const email = $('loginEmail').value.trim();
+        const password = $('loginPassword').value;
+        
+        if (!email || !password) { 
+          showLoginAlert('Complete correo y contraseña'); 
+          return; 
+        }
+        
+        if (!supabase) { 
+          showLoginAlert('Supabase no disponible'); 
+          return; 
+        }
+        
+        showLoginAlert('Iniciando sesión...', 'success');
+        const { data, error } = await signIn(email, password);
+        
+        if (error) { 
+          showLoginAlert('Error: ' + (error.message || 'Credenciales incorrectas')); 
+          console.error(error); 
+          return; 
+        }
+        
+        const session = data.session ?? null;
+        if (session && session.user) {
+          currentUser = { 
+            id: session.user.id, 
+            email: session.user.email, 
+            name: session.user.user_metadata?.full_name || '' 
+          };
+          localStorage.setItem(KEYS.user, JSON.stringify(currentUser));
+          showLoginAlert('Sesión iniciada correctamente', 'success');
+          
+          setTimeout(async () => {
+            showSystem();
+            await sbFetchAll();
+            renderAll();
+          }, 500);
+        }
+      });
+
+      forgotPwd?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const email = $('loginEmail').value.trim();
+        if (!email) { 
+          showLoginAlert('Ingrese su correo para recuperar contraseña'); 
+          return; 
+        }
+        if (!supabase) { 
+          showLoginAlert('Supabase no disponible'); 
+          return; 
+        }
+        const { error } = await supabase.auth.resetPasswordForEmail(email);
+        if (error) {
+          showLoginAlert('Error: ' + error.message);
+        } else {
+          showLoginAlert('Email de recuperación enviado', 'success');
+        }
+      });
+    }
+
+    function calcularTotal() {
+      const tc = Number($('porcentajeTC')?.value) || 0;
+      const te = Number($('porcentajeTE')?.value) || 0;
+      const p = Number($('porcentajeP')?.value) || 0;
+      const c = Number($('porcentajeC')?.value) || 0;
+      
+      if ($('displayTC')) $('displayTC').textContent = tc + '%';
+      if ($('displayTE')) $('displayTE').textContent = te + '%';
+      if ($('displayP')) $('displayP').textContent = p + '%';
+      if ($('displayC')) $('displayC').textContent = c + '%';
+      
+      const total = tc + te + p + c;
+      if ($('totalPorcentaje')) {
+        $('totalPorcentaje').textContent = total;
+        $('totalPorcentaje').style.color = total === 100 ? '#2e7d32' : '#d32f2f';
+      }
+    }
+    
+    function updateAsistenciaDisplay() { 
+      const a = Number($('porcentajeAsistencia')?.value) || 0; 
+      if ($('displayAsistencia')) $('displayAsistencia').textContent = `${a}% del TC`; 
+    }
+    
+    function aplicarRubricaMEP() { 
+      if ($('porcentajeTC')) { 
+        $('porcentajeTC').value = 40; 
+        $('porcentajeTE').value = 20; 
+        $('porcentajeP').value = 35; 
+        $('porcentajeC').value = 5; 
+        $('porcentajeAsistencia').value = 30; 
+        calcularTotal(); 
+        updateAsistenciaDisplay(); 
+      } 
+    }
+
+    async function guardarEstudiante(ev) {
+      ev.preventDefault();
+      
+      const cedula = $('estudianteCedula').value.trim();
+      const nombre = sanitizeName($('estudianteNombre').value);
+      const ape1 = sanitizeName($('estudianteApellido1').value);
+      const ape2 = sanitizeName($('estudianteApellido2').value);
+      const grado = $('estudianteGrado').value;
+      const seccion = sanitizeName($('estudianteSeccion').value);
+      const genero = $('estudianteGenero').value;
+
+      if (!cedula || !nombre || !ape1 || !grado || !seccion) { 
+        alert('Complete los campos obligatorios'); 
+        return; 
+      }
+      
+      if (!cedulaPattern.test(cedula)) {
+        if (!confirm('La cédula no tiene formato típico (ej. 1-2345-6789). ¿Desea continuar?')) return;
+      }
+      
+      if (estudiantes.some(s => s.cedula === cedula)) { 
+        alert('❌ Ya existe un estudiante con esta cédula'); 
+        return; 
+      }
+
+      const estudiante = { 
+        cedula, 
+        nombre, 
+        apellido1: ape1, 
+        apellido2: ape2, 
+        grado, 
+        seccion, 
+        genero, 
+        fecha_registro: new Date().toISOString() 
+      };
+      
+      if (currentUser) estudiante.user_id = currentUser.id;
+
+      console.log('💾 Guardando estudiante:', estudiante);
+
+      estudiantes.push(estudiante);
+      saveLocal(KEYS.estudiantes, estudiantes);
+
+      if (supabase && currentUser) {
+        const { error } = await sbUpsert('estudiantes', estudiante, 'cedula');
+        if (error) {
+          console.error('Error supabase estudiante:', error);
+          // No mostrar alerta de error al usuario, solo en consola
+        }
+      }
+
+      showSuccess('successEstudiante','✓ Estudiante registrado correctamente');
+      $('formEstudiante').reset();
+      renderAll();
+    }
+
+    async function eliminarEstudiante(cedula) {
+      if (!confirm('⚠️ ¿Eliminar este estudiante y sus datos?')) return;
+      
+      if (supabase && currentUser) {
+        const { error } = await sbDelete('estudiantes', 'cedula', cedula);
+        if (error) console.error('Error al eliminar estudiante en supabase:', error);
+      }
+      
+      estudiantes = estudiantes.filter(e => e.cedula !== cedula);
+      asistencias = asistencias.filter(a => a.estudiante !== cedula);
+      calificaciones = calificaciones.filter(c => c.estudiante !== cedula);
+      
+      saveLocal(KEYS.estudiantes, estudiantes);
+      saveLocal(KEYS.asistencias, asistencias);
+      saveLocal(KEYS.calificaciones, calificaciones);
+      renderAll();
+    }
+
+    async function guardarMateria(ev) {
+      ev.preventDefault();
+      
+      const total = Number($('totalPorcentaje')?.textContent) || 0;
+      
+      if (total !== 100) { 
+        alert('Los porcentajes deben sumar 100% (actual: ' + total + '%)'); 
+        return; 
+      }
+      
+      const nombre = sanitizeName($('materiaNombre').value);
+      const nivel = $('materiaNivel').value;
+      
+      if (!nombre || !nivel) { 
+        alert('Complete nombre y nivel'); 
+        return; 
+      }
+
+      const materia = {
+        id: generarId(),
+        nombre,
+        nivel,
+        rubrica: {
+          tc: Number($('porcentajeTC').value) || 0,
+          te: Number($('porcentajeTE').value) || 0,
+          p: Number($('porcentajeP').value) || 0,
+          c: Number($('porcentajeC').value) || 0,
+          asistencia: Number($('porcentajeAsistencia').value) || 0
+        }
+      };
+      
+      if (currentUser) materia.user_id = currentUser.id;
+
+      console.log('💾 Guardando materia:', materia);
+
+      materias.push(materia);
+      saveLocal(KEYS.materias, materias);
+
+      if (supabase && currentUser) {
+        const materiaParaSupabase = {
+          ...materia,
+          rubrica: JSON.stringify(materia.rubrica)
+        };
+        const { error } = await sbUpsert('materias', materiaParaSupabase, 'id');
+        if (error) {
+          console.error('Error supabase materia:', error);
+          // No mostrar alerta de error al usuario, solo en consola
+        }
+      }
+
+      showSuccess('successMateria','✓ Materia registrada correctamente');
+      $('formMateria').reset();
+      aplicarRubricaMEP();
+      renderAll();
+    }
+
+    async function eliminarMateria(id) {
+      if (!confirm('⚠️ ¿Eliminar esta materia?')) return;
+      const materia = materias.find(m => m.id === id);
+      if (!materia) return;
+      
+      if (supabase && currentUser) {
+        const { error } = await sbDelete('materias', 'id', id);
+        if (error) console.error('Error al eliminar materia en supabase:', error);
+      }
+      
+      materias = materias.filter(m => m.id !== id);
+      asistencias = asistencias.filter(a => a.materia !== materia.nombre);
+      calificaciones = calificaciones.filter(c => c.materia !== materia.nombre);
+      
+      saveLocal(KEYS.materias, materias);
+      saveLocal(KEYS.asistencias, asistencias);
+      saveLocal(KEYS.calificaciones, calificaciones);
+      renderAll();
+    }
+
+    async function guardarAsistencia(ev) {
+      ev.preventDefault();
+      
+      const fecha = $('asistenciaFecha').value;
+      const materia = $('asistenciaMateria').value;
+      const estudianteCedula = $('asistenciaEstudiante').value;
+      const estado = $('asistenciaEstado').value;
+      const obs = sanitizeName($('asistenciaObservaciones').value);
+
+      if (!fecha || !materia || !estudianteCedula || !estado) { 
+        alert('Complete los campos obligatorios'); 
+        return; 
+      }
+      
+      const asistencia = { 
+        id: generarId(), 
+        fecha, 
+        materia, 
+        estudiante: estudianteCedula, 
+        estado, 
+        observaciones: obs 
+      };
+      
+      if (currentUser) asistencia.user_id = currentUser.id;
+
+      asistencias.push(asistencia);
+      saveLocal(KEYS.asistencias, asistencias);
+
+      if (supabase && currentUser) {
+        const { error } = await sbUpsert('asistencias', asistencia, 'id');
+        if (error) console.error('Error supabase asistencia:', error);
+      }
+
+      showSuccess('successAsistencia','✓ Asistencia registrada');
+      $('formAsistencia').reset();
+      if ($('asistenciaFecha')) $('asistenciaFecha').value = new Date().toISOString().split('T')[0];
+      renderAll();
+    }
+
+    async function eliminarAsistencia(id) {
+      if (!confirm('⚠️ ¿Eliminar este registro?')) return;
+      
+      if (supabase && currentUser) {
+        const { error } = await sbDelete('asistencias', 'id', id);
+        if (error) console.error('Error al eliminar asistencia en supabase:', error);
+      }
+      
+      asistencias = asistencias.filter(a => a.id !== id);
+      saveLocal(KEYS.asistencias, asistencias);
+      renderAll();
+    }
+
+    function getPassingThreshold() { 
+      const tipo = ($('tipoInstitucion') || { value: 'colegio' }).value; 
+      return tipo === 'escuela' ? 70 : 65; 
+    }
+    
+    function clampScore(v) { 
+      v = Number(v) || 0; 
+      if (v < 0) return 0; 
+      if (v > 100) return 100; 
+      return v; 
+    }
+
+    function mostrarRubrica() {
+      const materiaId = $('calificacionMateria')?.value;
+      if (!materiaId) { 
+        $('rubricaDisplay').style.display = 'none'; 
+        return; 
+      }
+      
+      const materia = materias.find(m => m.id === materiaId);
+      if (!materia) { 
+        $('rubricaDisplay').style.display = 'none'; 
+        return; 
+      }
+      
+      $('notaTC').placeholder = `Ej: 85 (Peso TC ${materia.rubrica.tc}%)`;
+      $('notaTE').placeholder = `Ej: 90 (Peso TE ${materia.rubrica.te}%)`;
+      $('notaP').placeholder  = `Ej: 78 (Peso P ${materia.rubrica.p}%)`;
+      $('notaC').placeholder  = `Ej: 95 (Peso C ${materia.rubrica.c}%)`;
+      $('rubricaDisplay').style.display = 'block';
+      calcularAsistencia();
+      calcularNotaFinal();
+    }
+
+    function calcularAsistencia() {
+      const materiaId = $('calificacionMateria')?.value;
+      const estudianteCedula = $('calificacionEstudiante')?.value;
+      const periodo = $('calificacionPeriodo')?.value;
+      
+      if (!materiaId || !estudianteCedula || !periodo) { 
+        if ($('notaAsistencia')) $('notaAsistencia').value = ''; 
+        if ($('statsAsistencia')) $('statsAsistencia').textContent = ''; 
+        calcularNotaFinal(); 
+        return; 
+      }
+      
+      const materia = materias.find(m => m.id === materiaId);
+      if (!materia) return;
+      
+      const asistenciasEst = asistencias.filter(a => a.estudiante === estudianteCedula && a.materia === materia.nombre);
+      const presentes = asistenciasEst.filter(a => a.estado === 'Presente' || a.estado === 'Justificado').length;
+      const tardanzas = asistenciasEst.filter(a => a.estado === 'Tardanza').length;
+      const ausentes  = asistenciasEst.filter(a => a.estado === 'Ausente').length;
+      const total     = asistenciasEst.length;
+      const efectivas = presentes + (tardanzas * 0.5);
+      
+      let notaAsistencia = total > 0 ? (efectivas / total) * 100 : 100;
+      notaAsistencia = Math.round(notaAsistencia * 10) / 10;
+      
+      if ($('notaAsistencia')) $('notaAsistencia').value = notaAsistencia.toFixed(1);
+      if ($('statsAsistencia')) $('statsAsistencia').textContent = `Presente: ${presentes} | Tardanza: ${tardanzas} | Ausente: ${ausentes} | Total: ${total}`;
+      calcularNotaFinal();
+    }
+
+    function calcularNotaFinal() {
+      const materiaId = $('calificacionMateria')?.value;
+      if (!materiaId) return;
+      
+      const materia = materias.find(m => m.id === materiaId);
+      if (!materia) return;
+      
+      const tcRaw = clampScore($('notaTC')?.value);
+      const asistenciaRaw = clampScore($('notaAsistencia')?.value);
+      const teRaw = clampScore($('notaTE')?.value);
+      const pRaw  = clampScore($('notaP')?.value);
+      const cRaw  = clampScore($('notaC')?.value);
+      
+      const porcentajeAsistenciaEnTC = (materia.rubrica.asistencia || 0) / 100;
+      const porcentajeOtroTC = 1 - porcentajeAsistenciaEnTC;
+      
+      const tcFinal = (tcRaw * porcentajeOtroTC) + (asistenciaRaw * porcentajeAsistenciaEnTC);
+      const puntosTC = (tcFinal * (materia.rubrica.tc || 0)) / 100;
+      const puntosTE = (teRaw  * (materia.rubrica.te || 0)) / 100;
+      const puntosP  = (pRaw   * (materia.rubrica.p  || 0)) / 100;
+      const puntosC  = (cRaw   * (materia.rubrica.c  || 0)) / 100;
+      
+      let notaFinal = puntosTC + puntosTE + puntosP + puntosC;
+      notaFinal = Math.round((notaFinal + Number.EPSILON) * 100) / 100;
+      
+      if ($('notaFinalCalculada')) {
+        $('notaFinalCalculada').textContent = notaFinal.toFixed(2);
+        $('notaFinalCalculada').style.color = notaFinal >= getPassingThreshold() ? '#2e7d32' : '#d32f2f';
+      }
+    }
+
+    async function guardarCalificacion(ev) {
+      ev.preventDefault();
+      
+      const materiaId = $('calificacionMateria')?.value;
+      const materia = materias.find(m => m.id === materiaId);
+      const estudianteCedula = $('calificacionEstudiante')?.value;
+      const periodo = $('calificacionPeriodo')?.value;
+      
+      if (!materia || !estudianteCedula || !periodo) { 
+        alert('Complete materia, estudiante y periodo'); 
+        return; 
+      }
+
+      calcularAsistencia();
+      calcularNotaFinal();
+      
+      const notaFinal = Number($('notaFinalCalculada')?.textContent) || 0;
+      const existente = calificaciones.find(c => c.estudiante === estudianteCedula && c.materia === materia.nombre && c.periodo === periodo);
+      
+      if (existente) {
+        if (!confirm('⚠️ Ya existe una calificación para este estudiante/materia/periodo. ¿Desea actualizarla?')) return;
+        calificaciones = calificaciones.filter(c => !(c.estudiante === estudianteCedula && c.materia === materia.nombre && c.periodo === periodo));
+      }
+
+      const estado = notaFinal >= getPassingThreshold() ? 'Aprobado' : 'Reprobado';
+      const cal = {
+        id: generarId(),
+        estudiante: estudianteCedula,
+        materia: materia.nombre,
+        materia_id: materia.id,
+        periodo,
+        tc: clampScore($('notaTC')?.value),
+        asistencia: clampScore($('notaAsistencia')?.value),
+        te: clampScore($('notaTE')?.value),
+        p: clampScore($('notaP')?.value),
+        c: clampScore($('notaC')?.value),
+        nota_final: notaFinal,
+        estado,
+        observaciones: sanitizeName($('calificacionObservaciones')?.value),
+        rubrica: materia.rubrica,
+        tipo_institucion: $('tipoInstitucion')?.value || 'colegio'
+      };
+      
+      if (currentUser) cal.user_id = currentUser.id;
+
+      calificaciones.push(cal);
+      saveLocal(KEYS.calificaciones, calificaciones);
+
+      if (supabase && currentUser) {
+        const { error } = await sbUpsert('calificaciones', cal, 'id');
+        if (error) console.error('Error supabase calificación:', error);
+      }
+
+      showSuccess('successCalificacion','✓ Calificación guardada');
+      $('formCalificacion').reset();
+      if ($('rubricaDisplay')) $('rubricaDisplay').style.display = 'none';
+      renderAll();
+    }
+
+    function exportarExcelPeriodo(periodo) {
+      const califs = calificaciones.filter(c => c.periodo === periodo);
+      if (califs.length === 0) { 
+        alert('No hay calificaciones para el ' + periodo + ' período'); 
+        return; 
+      }
+      
+      const data = califs.map(c => {
+        const est = estudiantes.find(e => e.cedula === c.estudiante);
+        return {
+          'Cédula': c.estudiante,
+          'Nombre': est ? `${est.nombre} ${est.apellido1} ${est.apellido2 || ''}` : 'N/A',
+          'Grado': est ? `${est.grado}°` : '',
+          'Sección': est ? est.seccion : '',
+          'Materia': c.materia,
+          'TC': c.tc,
+          'Asistencia': (c.asistencia || 0).toFixed(1),
+          'TE': c.te,
+          'Pruebas': c.p,
+          'Concepto': c.c,
+          'Nota Final': c.nota_final,
+          'Estado': c.estado,
+          'Tipo Institución': c.tipo_institucion
+        };
+      });
+      
+      try {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, `${periodo} Período`);
+        XLSX.writeFile(wb, `Calificaciones_${periodo}_Periodo_${nowYear}.xlsx`);
+        alert('✅ Reporte exportado');
+      } catch (err) { 
+        console.error(err); 
+        alert('Error al exportar. Ver consola.'); 
+      }
+    }
+
+    function exportarExcelCompleto() {
+      if (calificaciones.length === 0) { 
+        alert('No hay calificaciones'); 
+        return; 
+      }
+      
+      try {
+        const wb = XLSX.utils.book_new();
+        ['I','II','III','IV'].forEach(periodo => {
+          const califs = calificaciones.filter(c => c.periodo === periodo);
+          if (califs.length > 0) {
+            const data = califs.map(c => {
+              const est = estudiantes.find(e => e.cedula === c.estudiante);
+              return { 
+                'Cédula': c.estudiante, 
+                'Nombre': est ? `${est.nombre} ${est.apellido1} ${est.apellido2 || ''}` : 'N/A', 
+                'Materia': c.materia, 
+                'TC': c.tc, 
+                'Asist': (c.asistencia||0).toFixed(1), 
+                'TE': c.te, 
+                'P': c.p, 
+                'C': c.c, 
+                'Final': c.nota_final, 
+                'Estado': c.estado, 
+                'Tipo Institución': c.tipo_institucion 
+              };
+            });
+            const ws = XLSX.utils.json_to_sheet(data);
+            XLSX.utils.book_append_sheet(wb, ws, `${periodo} Período`);
+          }
+        });
+        XLSX.writeFile(wb, `Calificaciones_Completo_${nowYear}.xlsx`);
+        alert('✅ Reporte completo exportado');
+      } catch (err) { 
+        console.error(err); 
+        alert('Error al exportar completo. Ver consola.'); 
+      }
+    }
+
+    function exportarAsistencias() {
+      if (asistencias.length === 0) { 
+        alert('No hay asistencias'); 
+        return; 
+      }
+      
+      try {
+        const data = asistencias.map(a => {
+          const est = estudiantes.find(e => e.cedula === a.estudiante);
+          return { 
+            'Fecha': a.fecha, 
+            'Cédula': a.estudiante, 
+            'Nombre': est ? `${est.nombre} ${est.apellido1} ${est.apellido2 || ''}` : 'N/A', 
+            'Materia': a.materia, 
+            'Estado': a.estado, 
+            'Observaciones': a.observaciones || '' 
+          };
+        }).sort((x, y) => new Date(y.Fecha) - new Date(x.Fecha));
+        
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, 'Asistencias');
+        XLSX.writeFile(wb, `Asistencias_${nowYear}.xlsx`);
+        alert('✅ Reporte de asistencias exportado');
+      } catch (err) { 
+        console.error(err); 
+        alert('Error al exportar asistencias. Ver consola.'); 
+      }
+    }
+
+    function actualizarDashboard() {
+      $('totalEstudiantes').textContent = estudiantes.length;
+      $('totalMaterias').textContent = materias.length;
+      $('totalAsistencias').textContent = asistencias.length;
+      $('totalCalificaciones').textContent = calificaciones.length;
+      
+      if ($('statsEstudiantes')) $('statsEstudiantes').textContent = estudiantes.length;
+      if ($('statsMaterias')) $('statsMaterias').textContent = materias.length;
+      if ($('statsAsistencias')) $('statsAsistencias').textContent = asistencias.length;
+      if ($('statsCalificaciones')) $('statsCalificaciones').textContent = calificaciones.length;
+    }
+
+    function cargarPreview() {
+      const tEst = $('previewEstudiantes');
+      const tMat = $('previewMaterias');
+      if (!tEst || !tMat) return;
+      
+      tEst.innerHTML = '';
+      tMat.innerHTML = '';
+      
+      (estudiantes || []).slice(-5).reverse().forEach(est => {
+        const tr = document.createElement('tr');
+        tr.appendChild(createCellText(est.cedula));
+        tr.appendChild(createCellText(`${est.nombre} ${est.apellido1}`));
+        tr.appendChild(createCellText(est.grado ? `${est.grado}°` : ''));
+        tr.appendChild(createCellText(est.seccion));
+        tEst.appendChild(tr);
+      });
+      
+      (materias || []).slice(-5).reverse().forEach(mat => {
+        const tr = document.createElement('tr');
+        tr.appendChild(createCellText(mat.nombre));
+        tr.appendChild(createCellText(mat.nivel));
+        tr.appendChild(createCellText(`TC:${mat.rubrica?.tc || 0}% TE:${mat.rubrica?.te || 0}% P:${mat.rubrica?.p || 0}%`));
+        tMat.appendChild(tr);
+      });
+    }
+
+    function cargarTablaEstudiantes() {
+      const tbody = $('tablaEstudiantes');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      
+      if (estudiantes.length === 0) {
+        const tr = document.createElement('tr');
+        const td = createCellText('No hay estudiantes');
+        td.colSpan = 6;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+      
+      estudiantes.forEach(est => {
+        const tr = document.createElement('tr');
+        tr.appendChild(createCellText(est.cedula));
+        tr.appendChild(createCellText(`${est.nombre} ${est.apellido1} ${est.apellido2 || ''}`));
+        const grados = ['','Primer','Segundo','Tercer','Cuarto','Quinto','Sexto','Sétimo','Octavo','Noveno','Décimo','Undécimo'];
+        tr.appendChild(createCellText(grados[Number(est.grado)] || est.grado));
+        tr.appendChild(createCellText(est.seccion));
+        tr.appendChild(createCellText(est.genero || 'N/A'));
+        const tdAcc = document.createElement('td');
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-danger';
+        btn.textContent = '🗑️ Eliminar';
+        btn.addEventListener('click', () => eliminarEstudiante(est.cedula));
+        tdAcc.appendChild(btn);
+        tr.appendChild(tdAcc);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function cargarTablaMaterias() {
+      const tbody = $('tablaMaterias');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      
+      if (materias.length === 0) {
+        const tr = document.createElement('tr');
+        const td = createCellText('No hay materias');
+        td.colSpan = 9;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+      
+      materias.forEach(mat => {
+        const total = (mat.rubrica?.tc || 0) + (mat.rubrica?.te || 0) + (mat.rubrica?.p || 0) + (mat.rubrica?.c || 0);
+        const tr = document.createElement('tr');
+        tr.appendChild(createCellText(mat.nombre));
+        tr.appendChild(createCellText(mat.nivel));
+        tr.appendChild(createCellText((mat.rubrica?.tc || 0) + '%'));
+        tr.appendChild(createCellText((mat.rubrica?.asistencia || 0) + '%'));
+        tr.appendChild(createCellText((mat.rubrica?.te || 0) + '%'));
+        tr.appendChild(createCellText((mat.rubrica?.p || 0) + '%'));
+        tr.appendChild(createCellText((mat.rubrica?.c || 0) + '%'));
+        const tdTotal = createCellText(total + '%');
+        tdTotal.style.color = total === 100 ? '#2e7d32' : '#d32f2f';
+        tr.appendChild(tdTotal);
+        const tdAcc = document.createElement('td');
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-danger';
+        btn.textContent = '🗑️ Eliminar';
+        btn.addEventListener('click', () => eliminarMateria(mat.id));
+        tdAcc.appendChild(btn);
+        tr.appendChild(tdAcc);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function cargarTablaAsistencias() {
+      const tbody = $('tablaAsistencias');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      
+      if (asistencias.length === 0) {
+        const tr = document.createElement('tr');
+        const td = createCellText('No hay asistencias');
+        td.colSpan = 6;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+      
+      const sorted = asistencias.slice().sort((a,b) => new Date(b.fecha) - new Date(a.fecha));
+      sorted.forEach(a => {
+        const tr = document.createElement('tr');
+        tr.appendChild(createCellText(a.fecha));
+        const est = estudiantes.find(e => e.cedula === a.estudiante);
+        tr.appendChild(createCellText(est ? `${est.nombre} ${est.apellido1}` : 'N/A'));
+        tr.appendChild(createCellText(a.materia));
+        const tdEstado = document.createElement('td');
+        const span = document.createElement('span');
+        span.className = 'attendance-status ' + (a.estado === 'Ausente' ? 'status-ausente' : a.estado === 'Tardanza' ? 'status-tardanza' : a.estado === 'Justificado' ? 'status-justificado' : 'status-presente');
+        span.textContent = `${a.estado}`;
+        tdEstado.appendChild(span);
+        tr.appendChild(tdEstado);
+        tr.appendChild(createCellText(a.observaciones || '-'));
+        const tdAcc = document.createElement('td');
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-danger';
+        btn.textContent = '🗑️ Eliminar';
+        btn.addEventListener('click', () => eliminarAsistencia(a.id));
+        tdAcc.appendChild(btn);
+        tr.appendChild(tdAcc);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function cargarTablaCalificaciones() {
+      const tbody = $('tablaCalificaciones');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      
+      if (calificaciones.length === 0) {
+        const tr = document.createElement('tr');
+        const td = createCellText('No hay calificaciones');
+        td.colSpan = 11;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+      
+      calificaciones.forEach(c => {
+        const tr = document.createElement('tr');
+        const est = estudiantes.find(e => e.cedula === c.estudiante);
+        tr.appendChild(createCellText(est ? `${est.nombre} ${est.apellido1}` : 'N/A'));
+        tr.appendChild(createCellText(c.materia));
+        tr.appendChild(createCellText(c.periodo));
+        tr.appendChild(createCellText(c.tc));
+        const tdAsist = createCellText((c.asistencia || 0).toFixed(1));
+        tdAsist.style.color = '#1565c0'; 
+        tdAsist.style.fontWeight = 700;
+        tr.appendChild(tdAsist);
+        tr.appendChild(createCellText(c.te));
+        tr.appendChild(createCellText(c.p));
+        tr.appendChild(createCellText(c.c));
+        const tdFinal = createCellText(c.nota_final);
+        tdFinal.style.fontWeight = 800;
+        tr.appendChild(tdFinal);
+        const tdEstado = createCellText(c.estado);
+        tdEstado.style.color = c.nota_final >= 65 ? '#2e7d32' : '#d32f2f';
+        tr.appendChild(tdEstado);
+        const tdAcc = document.createElement('td');
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-danger';
+        btn.textContent = '🗑️ Eliminar';
+        btn.addEventListener('click', async () => {
+          if (!confirm('⚠️ ¿Eliminar calificación?')) return;
+          if (supabase && currentUser) {
+            const { error } = await sbDelete('calificaciones', 'id', c.id);
+            if (error) console.error('Error eliminando en supabase:', error);
+          }
+          calificaciones = calificaciones.filter(x => x.id !== c.id);
+          saveLocal(KEYS.calificaciones, calificaciones);
+          renderAll();
+        });
+        tdAcc.appendChild(btn);
+        tr.appendChild(tdAcc);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function cargarSelectores() {
+      const selEst = $('calificacionEstudiante');
+      const selAsisEst = $('asistenciaEstudiante');
+      
+      [selEst, selAsisEst].forEach(sel => {
+        if (!sel) return;
+        const selected = sel.value;
+        sel.innerHTML = '<option value="">Seleccione...</option>';
+        estudiantes.forEach(e => {
+          const opt = document.createElement('option');
+          opt.value = e.cedula;
+          opt.textContent = `${e.nombre} ${e.apellido1} ${e.apellido2 ? ' ' + e.apellido2 : ''} - ${e.cedula}`;
+          sel.appendChild(opt);
+        });
+        sel.value = selected;
+      });
+
+      const selMat = $('calificacionMateria');
+      const selAsisMat = $('asistenciaMateria');
+      
+      [selMat, selAsisMat].forEach(sel => {
+        if (!sel) return;
+        const selVal = sel.value;
+        sel.innerHTML = '<option value="">Seleccione...</option>';
+        materias.forEach(m => {
+          if (sel.id === 'asistenciaMateria') {
+            const opt = document.createElement('option');
+            opt.value = m.nombre;
+            opt.textContent = `${m.nombre} (${m.nivel})`;
+            sel.appendChild(opt);
+          } else {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = `${m.nombre} (${m.nivel})`;
+            sel.appendChild(opt);
+          }
+        });
+        sel.value = selVal;
+      });
+    }
+
+    function renderAll() {
+      estudiantes = loadLocal(KEYS.estudiantes);
+      materias = loadLocal(KEYS.materias);
+      asistencias = loadLocal(KEYS.asistencias);
+      calificaciones = loadLocal(KEYS.calificaciones);
+
+      actualizarDashboard();
+      cargarTablaEstudiantes();
+      cargarTablaMaterias();
+      cargarTablaAsistencias();
+      cargarTablaCalificaciones();
+      cargarSelectores();
+      cargarPreview();
+    }
+
+    function setupEventListeners() {
+      document.getElementById('navMenu')?.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('button[data-page]');
+        if (!btn) return;
+        showPage(btn.dataset.page);
+      });
+
+      $('logoutBtn')?.addEventListener('click', async () => {
+        if (!confirm('¿Cerrar sesión?')) return;
+        await signOut();
+      });
+
+      $('formEstudiante')?.addEventListener('submit', guardarEstudiante);
+      $('limpiarEst')?.addEventListener('click', () => $('formEstudiante')?.reset());
+      
+      $('formMateria')?.addEventListener('submit', guardarMateria);
+      $('aplicarMEP')?.addEventListener('click', aplicarRubricaMEP);
+      $('limpiarMat')?.addEventListener('click', () => { 
+        $('formMateria')?.reset(); 
+        aplicarRubricaMEP(); 
+      });
+      
+      $('formAsistencia')?.addEventListener('submit', guardarAsistencia);
+      $('limpiarAsis')?.addEventListener('click', () => { 
+        $('formAsistencia')?.reset(); 
+        if ($('asistenciaFecha')) $('asistenciaFecha').value = new Date().toISOString().split('T')[0]; 
+      });
+      
+      $('formCalificacion')?.addEventListener('submit', guardarCalificacion);
+      $('limpiarCal')?.addEventListener('click', () => { 
+        $('formCalificacion')?.reset(); 
+        if ($('rubricaDisplay')) $('rubricaDisplay').style.display = 'none'; 
+        if ($('notaFinalCalculada')) $('notaFinalCalculada').textContent='0.0'; 
+      });
+
+      ['porcentajeTC','porcentajeTE','porcentajeP','porcentajeC'].forEach(id => { 
+        $(id)?.addEventListener('input', calcularTotal); 
+      });
+      $('porcentajeAsistencia')?.addEventListener('input', updateAsistenciaDisplay);
+
+      document.getElementById('reportes')?.addEventListener('click', (ev) => {
+        const periodoBtn = ev.target.closest('[data-export-periodo]');
+        if (periodoBtn) exportarExcelPeriodo(periodoBtn.dataset.exportPeriodo);
+        if (ev.target.id === 'exportAll') exportarExcelCompleto();
+        if (ev.target.id === 'exportAsist') exportarAsistencias();
+      });
+
+      $('calificacionMateria')?.addEventListener('change', mostrarRubrica);
+      $('calificacionEstudiante')?.addEventListener('change', calcularAsistencia);
+      $('calificacionPeriodo')?.addEventListener('change', calcularAsistencia);
+      ['notaTC','notaTE','notaP','notaC'].forEach(id => { 
+        $(id)?.addEventListener('input', calcularNotaFinal); 
+      });
+      $('tipoInstitucion')?.addEventListener('change', calcularNotaFinal);
+    }
+
+    function showPage(pageId) {
+      pages.forEach(p => p.classList.remove('active'));
+      const target = $(pageId);
+      if (target) target.classList.add('active');
+      navLinks.forEach(link => { 
+        link.removeAttribute('aria-current'); 
+        if (link.dataset.page === pageId) link.setAttribute('aria-current','true'); 
+      });
+      renderAll();
+    }
+
+    async function boot() {
+      console.log('🚀 Iniciando aplicación...');
+      
+      $('anioActual').textContent = nowYear;
+      $('anioFooter').textContent = nowYear;
+      
+      const supabaseReady = initSupabase();
+      
+      if (!supabaseReady) {
+        console.warn('⚠️ Supabase no disponible, solo funcionará en modo local');
+      }
+      
+      setupAuthForms();
+      setupEventListeners();
+      setupAuthListener();
+
+      if ($('asistenciaFecha')) {
+        $('asistenciaFecha').value = new Date().toISOString().split('T')[0];
+      }
+
+      aplicarRubricaMEP();
+
+      if (supabase) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (data?.session?.user) {
+            currentUser = { 
+              id: data.session.user.id, 
+              email: data.session.user.email, 
+              name: data.session.user.user_metadata?.full_name || '' 
+            };
+            localStorage.setItem(KEYS.user, JSON.stringify(currentUser));
+            showSystem();
+            await sbFetchAll();
+            renderAll();
+            return;
+          }
+        } catch (e) { 
+          console.warn('getSession error', e); 
+        }
+      }
+
+      showLogin();
+      renderAll();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot, { once: true });
+    } else {
+      boot();
+    }
+
+    window.__saber = { supabase, sbFetchAll, sbUpsert, sbDelete, renderAll };
+  })();
+  </script>
+</body>
+</html>
